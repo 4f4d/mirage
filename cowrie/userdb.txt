@@ -1,0 +1,16 @@
+# Cowrie userdb.txt
+# Format: username:uid:password
+# * as password means accept anything
+# Attackers are meant to succeed — that is the point of a honeypot.
+# Author: 4f4d
+
+root:x:*
+admin:x:*
+ubuntu:x:*
+pi:x:raspberry
+user:x:password
+test:x:test
+guest:x:guest
+deploy:x:deploy
+www-data:x:*
+postgres:x:postgres

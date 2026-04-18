@@ -1,0 +1,146 @@
+
+
+# MIRAGE — Docker Compose orchestration
+# Author: 4f4d
+# All services on the "honeypot" bridge network.
+# Internet-exposed ports: 22, 23, 80, 21, 3306, 6379, 8080
+# Internal-only ports: 8000 (backend), 3000 (dashboard)
+
+services:
+
+  # ─── SSH / Telnet honeypot ───────────────────────────────────────────────
+  cowrie:
+    image: cowrie/cowrie:latest
+    container_name: mirage-cowrie
+    restart: always
+    ports:
+      - "22:2222"
+      - "23:2223"
+    volumes:
+      - ./cowrie/cowrie.cfg:/cowrie/etc/cowrie.cfg:ro
+      - ./cowrie/userdb.txt:/cowrie/etc/userdb.txt:ro
+      - cowrie-logs:/cowrie/var/log/cowrie
+      - cowrie-dl:/cowrie/var/lib/cowrie/downloads
+    environment:
+      - COWRIE_OUTPUT_JSONLOG=true
+    networks:
+      - honeypot
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "2222"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ─── Multi-protocol honeypot (HTTP, FTP, MySQL, Redis) ───────────────────
+  opencanary:
+    build:
+      context: ./opencanary
+      dockerfile: Dockerfile
+    container_name: mirage-opencanary
+    restart: always
+    ports:
+      - "80:80"
+      - "21:21"
+      - "3306:3306"
+      - "6379:6379"
+      - "8080:8080"
+    volumes:
+      - ./opencanary/opencanary.conf:/etc/opencanary.conf:ro
+      - opencanary-logs:/var/log/opencanary
+    networks:
+      - honeypot
+
+  # ─── FastAPI backend + WebSocket server ──────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: mirage-backend
+    restart: always
+    ports:
+      - "8000:8000"
+    volumes:
+      - event-logs:/logs
+      - cowrie-logs:/cowrie-logs:ro
+      - ./reports:/reports
+    environment:
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - ABUSEIPDB_KEY=${ABUSEIPDB_KEY:-}
+      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
+      - LOG_DIR=/logs
+      - REPORTS_DIR=/reports
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - honeypot
+    depends_on:
+      - cowrie
+      - opencanary
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ─── Log watcher: tails cowrie JSON → backend ────────────────────────────
+  logger:
+    build:
+      context: ./logger
+      dockerfile: Dockerfile
+    container_name: mirage-logger
+    restart: always
+    volumes:
+      - cowrie-logs:/cowrie-logs:ro
+    environment:
+      - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
+      - COWRIE_LOG_PATH=/cowrie-logs/cowrie.json
+    networks:
+      - honeypot
+    depends_on:
+      - backend
+      - cowrie
+
+  # ─── Interactive MIRAGE Shell (demo port for judges) ────────────────────
+  mirage-shell:
+    build:
+      context: .
+      dockerfile: protocols/Dockerfile
+    container_name: mirage-shell
+    restart: always
+    ports:
+      - "2222:2222"
+    environment:
+      - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
+      - SHELL_PORT=2222
+    networks:
+      - honeypot
+    depends_on:
+      - backend
+  # ─── React dashboard ─────────────────────────────────────────────────────
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: mirage-dashboard
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_BACKEND_URL=${BACKEND_URL:-http://localhost:8000}
+    networks:
+      - honeypot
+    depends_on:
+      - backend
+
+# ─── Named volumes ──────────────────────────────────────────────────────────
+volumes:
+  cowrie-logs:
+  cowrie-dl:
+  opencanary-logs:
+  event-logs:
+
+# ─── Network ────────────────────────────────────────────────────────────────
+networks:
+  honeypot:
+    driver: bridge

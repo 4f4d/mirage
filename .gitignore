@@ -1,0 +1,61 @@
+# MIRAGE — .gitignore
+# Author: 4f4d
+
+# ── Secrets — never commit these ─────────────────────────────────────────────
+.env
+*.pem
+*.key
+*.p12
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+dist/
+build/
+*.egg-info/
+.venv/
+venv/
+
+# ── Node / dashboard ──────────────────────────────────────────────────────────
+dashboard/node_modules/
+dashboard/dist/
+dashboard/.vite/
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+# Don't commit log volumes or downloaded malware samples
+cowrie/logs/
+cowrie/dl/
+opencanary/logs/
+logger/logs/
+
+# ── Generated reports ────────────────────────────────────────────────────────
+reports/*.json
+reports/*.pdf
+
+# ── AI / Ollama ───────────────────────────────────────────────────────────────
+*.gguf
+*.ggml
+
+# ── OS noise ──────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ── Editor ────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ── SQLite (canary token store) ───────────────────────────────────────────────
+*.db
+*.sqlite3

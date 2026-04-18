@@ -1,0 +1,40 @@
+# ── MIRAGE .dockerignore ──────────────────────────────────────────────
+# Prevents local dev artifacts from polluting Docker build contexts.
+
+# Python virtual environments (local dev only)
+**/venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Node modules (dashboard builds its own inside Docker)
+dashboard/node_modules/
+dashboard/dist/
+dashboard/.vite/
+
+# Git
+.git/
+.gitignore
+
+# IDE / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Docker files (prevent recursive builds)
+docker-compose.yml
+.env
+.env.example
+
+# Documentation (not needed inside containers)
+docs/
+*.md
+!backend/requirements.txt
+
+# Tests (not needed in production containers)
+tests/
+
+# Cowrie + OpenCanary configs (mounted as volumes, not COPY'd by backend)
+cowrie/
+opencanary/

@@ -1,0 +1,10 @@
+admin
+password
+123456
+root
+toor
+raspberry
+letmein
+qwerty
+1234
+pass
