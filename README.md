@@ -7,10 +7,6 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](docker-compose.yml)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg)](backend/main.py)
 
-> Hackathon: Hack.IT@BVP 3.0 · April 17–18, 2026 · BVCOE New Delhi
-> Track: Real-Time Data Breach Detection & Response Systems
-> Team: Syntax Terror · Author: 4f4d
-
 ---
 
 ## Overview
